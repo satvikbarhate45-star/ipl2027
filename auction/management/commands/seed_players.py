@@ -1,6 +1,6 @@
 """
-Management command to seed 100 top IPL players across all 4 roles:
-BAT (30), WK (16), AR (24), BOWL (30).
+Management command to seed 170 top IPL players across all 4 roles:
+BAT (50), WK (26), AR (42), BOWL (52).
 Idempotent: updates existing records by name so it is safe to run on every Render deploy.
 """
 from decimal import Decimal
@@ -116,11 +116,89 @@ PLAYERS_DATA = [
     (98, "Lockie Ferguson", "BOWL", "New Zealand", True, "PBKS", 81, 20, 82, 5.50, "150 kmph Enforcer"),
     (99, "Mukesh Kumar", "BOWL", "India", False, "DC", 80, 14, 81, 5.50, "Accurate Seam & Reverse Swing"),
     (100, "Maheesh Theekshana", "BOWL", "Sri Lanka", True, "RR", 82, 20, 83, 6.00, "Carrom-Ball Powerplay Control"),
+
+    # --- ADDITIONAL BATTERS (20 -> 50 total) ---
+    (101, "Ajinkya Rahane", "BAT", "India", False, "KKR", 81, 83, 10, 5.50, "Experienced Anchor | Graceful Strokeplay"),
+    (102, "Mayank Agarwal", "BAT", "India", False, "SRH", 79, 81, 12, 4.50, "Proven IPL Opener | 2600+ Runs"),
+    (103, "Prithvi Shaw", "BAT", "India", False, "DC", 78, 81, 10, 4.00, "Explosive Powerplay Opener"),
+    (104, "Nitish Rana", "BAT", "India", False, "RR", 82, 83, 42, 6.50, "Left-Hand Spin Hitter | Handy Off-Spin"),
+    (105, "Rahul Tripathi", "BAT", "India", False, "CSK", 81, 82, 12, 5.50, "Fearless No.3 | High Strike Rate"),
+    (106, "Deepak Hooda", "BAT", "India", False, "CSK", 78, 80, 45, 4.00, "Versatile Middle-Order Bat & Part-Time Spin"),
+    (107, "Abhinav Manohar", "BAT", "India", False, "SRH", 78, 80, 14, 4.00, "Big-Hitting Finisher | Clean Power"),
+    (108, "Sameer Rizvi", "BAT", "India", False, "DC", 78, 80, 16, 4.25, "Young Six-Hitter vs Spin"),
+    (109, "Abdul Samad", "BAT", "India", False, "LSG", 79, 81, 22, 4.50, "High-Power Back-End Striker"),
+    (110, "Ayush Badoni", "BAT", "India", False, "LSG", 80, 82, 32, 5.00, "Clutch Finisher | Innovative Shot-Maker"),
+    (111, "Naman Dhir", "BAT", "India", False, "MI", 80, 82, 38, 5.25, "Hard-Hitting Top-Order Bat"),
+    (112, "Priyansh Arya", "BAT", "India", False, "PBKS", 79, 82, 12, 4.50, "Aggressive Left-Handed Powerplay Opener"),
+    (113, "Vaibhav Suryavanshi", "BAT", "India", False, "RR", 78, 81, 10, 4.50, "Fearless Teenage Prodigy Opener"),
+    (114, "Karun Nair", "BAT", "India", False, "DC", 79, 81, 14, 4.25, "Classical Batter | Big-Match Temperament"),
+    (115, "Manish Pandey", "BAT", "India", False, "KKR", 77, 79, 10, 3.25, "IPL Centurion | Veteran Middle-Order Bat"),
+    (116, "Shahrukh Khan", "BAT", "India", False, "GT", 79, 81, 20, 4.50, "Powerhouse Death-Overs Finisher"),
+    (117, "Sherfane Rutherford", "BAT", "West Indies", True, "GT", 81, 83, 28, 5.50, "Left-Hand Power Finisher | SR 145+"),
+    (118, "Glenn Phillips", "BAT", "New Zealand", True, "GT", 84, 86, 44, 7.50, "360° Striker | Gun Fielder & Off-Spin"),
+    (119, "Jacob Bethell", "BAT", "England", True, "RCB", 80, 82, 46, 5.00, "Dynamic Left-Hand England Prospect"),
+    (120, "Finn Allen", "BAT", "New Zealand", True, "RCB", 79, 82, 10, 4.25, "All-Out Aggressive Opener"),
+
+    # --- ADDITIONAL WICKETKEEPERS (10 -> 26 total) ---
+    (121, "MS Dhoni", "WK", "India", False, "CSK", 88, 86, 10, 10.00, "5x IPL Champion | Greatest Finisher & Keeper"),
+    (122, "Dinesh Karthik", "WK", "India", False, "RCB", 83, 84, 10, 6.00, "Clutch Death-Overs Finisher-WK"),
+    (123, "Jonny Bairstow", "WK", "England", True, "PBKS", 84, 86, 10, 7.00, "Explosive Powerplay Opener-WK"),
+    (124, "Donovan Ferreira", "WK", "South Africa", True, "DC", 78, 81, 28, 3.75, "Power-Hitting Finisher & Keeper"),
+    (125, "Kumar Kushagra", "WK", "India", False, "GT", 76, 78, 10, 2.75, "Young Indian Middle-Order WK"),
+    (126, "Vishnu Vinod", "WK", "India", False, "PBKS", 76, 79, 10, 2.50, "Domestic Six-Hitting Keeper-Bat"),
+    (127, "Abishek Porel", "WK", "India", False, "DC", 80, 82, 10, 5.00, "Fearless Left-Hand Keeper-Opener"),
+    (128, "Robin Minz", "WK", "India", False, "MI", 75, 78, 10, 2.50, "Explosive Young Left-Hand WK"),
+    (129, "Kusal Mendis", "WK", "Sri Lanka", True, "GT", 79, 81, 10, 3.75, "Fluent Strokeplay Keeper-Opener"),
+    (130, "Tom Banton", "WK", "England", True, "KKR", 78, 80, 10, 3.50, "Innovative T20 Keeper-Opener"),
+
+    # --- ADDITIONAL ALL-ROUNDERS (18 -> 42 total) ---
+    (131, "Moeen Ali", "AR", "England", True, "KKR", 82, 81, 76, 6.00, "Off-Spin Control + Left-Hand Power"),
+    (132, "R Ashwin", "AR", "India", False, "CSK", 85, 66, 86, 9.00, "Chess-Master Spinner | 180+ Wickets"),
+    (133, "Daryl Mitchell", "AR", "New Zealand", True, "CSK", 82, 83, 54, 6.50, "Dependable Middle-Order Pace AR"),
+    (134, "Azmatullah Omarzai", "AR", "Afghanistan", True, "PBKS", 82, 74, 79, 6.00, "New-Ball Swing + Clean Ball-Striker"),
+    (135, "Corbin Bosch", "AR", "South Africa", True, "MI", 79, 68, 78, 4.25, "Hard-Length Pace AR | Useful Bat"),
+    (136, "Wiaan Mulder", "AR", "South Africa", True, "SRH", 79, 72, 76, 4.25, "Balanced Seam-Bowling All-Rounder"),
+    (137, "Kamindu Mendis", "AR", "Sri Lanka", True, "SRH", 80, 78, 66, 4.75, "Ambidextrous Spin + Composed Bat"),
+    (138, "Shahbaz Ahmed", "AR", "India", False, "LSG", 80, 74, 78, 5.00, "Left-Arm Spin AR | Finisher Cameos"),
+    (139, "Harpreet Brar", "AR", "India", False, "PBKS", 80, 62, 81, 5.00, "Tight Left-Arm Spin vs Righties"),
+    (140, "Sai Kishore", "AR", "India", False, "GT", 82, 54, 84, 6.25, "Tall Left-Arm Spinner | Big Heart"),
+    (141, "Vijay Shankar", "AR", "India", False, "CSK", 77, 76, 56, 3.00, "Experienced 3D Indian Option"),
+    (142, "Anshul Kamboj", "AR", "India", False, "CSK", 79, 54, 81, 4.50, "Sharp Indian Seam-All-Rounder"),
+    (143, "Jamie Overton", "AR", "England", True, "CSK", 80, 72, 79, 4.75, "145 kmph Pace + Long-Handle Bat"),
+    (144, "Aaron Hardie", "AR", "Australia", True, "PBKS", 79, 76, 72, 4.25, "Promising Australian Pace AR"),
+    (145, "Vipraj Nigam", "AR", "India", False, "DC", 78, 68, 79, 4.00, "Leg-Spin AR | Clean Late-Order Power"),
+    (146, "Ramandeep Singh", "AR", "India", False, "KKR", 80, 78, 62, 5.25, "Explosive Finisher & Gun Fielder"),
+    (147, "Swapnil Singh", "AR", "India", False, "RCB", 77, 64, 76, 3.25, "Powerplay Left-Arm Spin & Cameos"),
+    (148, "Mahipal Lomror", "AR", "India", False, "GT", 78, 79, 50, 3.75, "Left-Hand Spin Basher | Handy Bowler"),
+
+    # --- ADDITIONAL BOWLERS (22 -> 52 total) ---
+    (149, "Anrich Nortje", "BOWL", "South Africa", True, "KKR", 86, 16, 88, 9.50, "155 kmph Express Pace Bullet"),
+    (150, "Spencer Johnson", "BOWL", "Australia", True, "KKR", 82, 18, 84, 6.25, "Tall Left-Arm High-Pace Quick"),
+    (151, "Gerald Coetzee", "BOWL", "South Africa", True, "GT", 83, 30, 84, 7.00, "Fiery Strike Bowler | Hard Lengths"),
+    (152, "Mark Wood", "BOWL", "England", True, "LSG", 85, 22, 87, 8.50, "Raw 150+ kmph Air Speed"),
+    (153, "Josh Little", "BOWL", "Ireland", True, "GT", 79, 14, 81, 4.00, "Left-Arm Swing & Middle-Over Pace"),
+    (154, "Nathan Ellis", "BOWL", "Australia", True, "CSK", 83, 20, 85, 6.75, "Master of Slower Balls & Death Overs"),
+    (155, "Fazalhaq Farooqi", "BOWL", "Afghanistan", True, "RR", 82, 14, 84, 6.00, "Lethal Left-Arm New-Ball Swing"),
+    (156, "Mustafizur Rahman", "BOWL", "Bangladesh", True, "CSK", 83, 14, 85, 6.75, "Tricky Cutters & Death-Over Control"),
+    (157, "Matt Henry", "BOWL", "New Zealand", True, "LSG", 83, 24, 84, 6.50, "Hit-the-Seam Powerplay Wicket Taker"),
+    (158, "Yash Dayal", "BOWL", "India", False, "RCB", 82, 16, 84, 6.50, "Left-Arm Death & New-Ball Specialist"),
+    (159, "Mohit Sharma", "BOWL", "India", False, "DC", 82, 14, 84, 6.00, "Back-of-Hand Slower-Ball Veteran"),
+    (160, "Umran Malik", "BOWL", "India", False, "KKR", 79, 12, 82, 4.50, "Blistering 155 kmph Express Pace"),
+    (161, "Akash Deep", "BOWL", "India", False, "LSG", 81, 20, 83, 5.75, "Skiddy Seam Bowler | New-Ball Bite"),
+    (162, "Yash Thakur", "BOWL", "India", False, "PBKS", 79, 14, 81, 4.25, "Hard-Length Death-Overs Bowler"),
+    (163, "Ishant Sharma", "BOWL", "India", False, "GT", 78, 12, 80, 3.25, "Veteran Tall Powerplay Enforcer"),
+    (164, "Jaydev Unadkat", "BOWL", "India", False, "SRH", 79, 20, 80, 3.75, "Experienced Left-Arm Cutter Specialist"),
+    (165, "Vaibhav Arora", "BOWL", "India", False, "KKR", 80, 14, 82, 4.75, "Sharp Outswing Inside Powerplay"),
+    (166, "Suyash Sharma", "BOWL", "India", False, "RCB", 80, 12, 82, 4.75, "Zesty Young Mystery Leg-Spinner"),
+    (167, "Rahul Chahar", "BOWL", "India", False, "SRH", 81, 18, 82, 5.25, "Attacking Wrist-Spinner | Middle Overs"),
+    (168, "Karn Sharma", "BOWL", "India", False, "MI", 79, 22, 80, 3.75, "Big-Match Title-Winning Leg-Spinner"),
+    (169, "Digvesh Rathi", "BOWL", "India", False, "LSG", 80, 14, 82, 5.00, "Breakout Mystery Spinner | Econ 7.3"),
+    (170, "Tushar Deshpande", "BOWL", "India", False, "RR", 81, 16, 82, 5.50, "Wicket-Taking Middle & Death Seamer"),
 ]
 
 
 class Command(BaseCommand):
-    help = "Seeds the database with 100 top IPL 2027 players across BAT, WK, AR, BOWL."
+    help = "Seeds the database with 170 top IPL 2027 players across BAT, WK, AR, BOWL."
 
     def handle(self, *args, **options):
         created_count = 0
