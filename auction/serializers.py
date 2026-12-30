@@ -392,7 +392,7 @@ def finalize_active_player_sync(room_code: str, expected_player_id: int | None =
     """
     with transaction.atomic():
         try:
-            room = AuctionRoom.objects.select_for_update().select_related(
+            room = AuctionRoom.objects.select_for_update(of=("self",)).select_related(
                 "current_player", "current_bidder"
             ).get(room_code=room_code)
         except AuctionRoom.DoesNotExist:

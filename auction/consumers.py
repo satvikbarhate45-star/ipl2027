@@ -741,7 +741,7 @@ class AuctionConsumer(AsyncWebsocketConsumer):
         self, room_code: str, member_id: str | None, player_id: int | None
     ) -> dict:
         with transaction.atomic():
-            room = AuctionRoom.objects.select_for_update().select_related("turn_team").get(
+            room = AuctionRoom.objects.select_for_update(of=("self",)).select_related("turn_team").get(
                 room_code=room_code
             )
             if room.status != AuctionRoom.STATUS_LIVE:
@@ -767,7 +767,7 @@ class AuctionConsumer(AsyncWebsocketConsumer):
                     "error": f"Waiting for Host or {turn_label} Captain to nominate the next player."
                 }
 
-            qs = RoomPlayer.objects.select_for_update().select_related("player").filter(
+            qs = RoomPlayer.objects.select_for_update(of=("self",)).select_related("player").filter(
                 room=room, status=RoomPlayer.STATUS_UNSOLD_POOL
             )
             if player_id is not None:
@@ -826,7 +826,7 @@ class AuctionConsumer(AsyncWebsocketConsumer):
     def _place_bid_db(self, room_code: str, member_id: str) -> dict:
         with transaction.atomic():
             room = (
-                AuctionRoom.objects.select_for_update()
+                AuctionRoom.objects.select_for_update(of=("self",))
                 .select_related("current_player", "current_bidder")
                 .get(room_code=room_code)
             )
@@ -1051,7 +1051,7 @@ class AuctionConsumer(AsyncWebsocketConsumer):
             if room.status != AuctionRoom.STATUS_WAITING:
                 return {"error": "Teams can only be switched before the auction starts."}
 
-            member = TeamMember.objects.select_for_update().select_related("team").filter(
+            member = TeamMember.objects.select_for_update(of=("self",)).select_related("team").filter(
                 room=room, member_id=member_id
             ).first()
             if not member:
