@@ -135,6 +135,8 @@ def get_pool_summary(room: AuctionRoom) -> dict:
     entries = list(
         RoomPlayer.objects.filter(room=room).select_related("player")
     )
+    active_team_count = room.teams.count()
+    max_total_players = active_team_count * room.squad_limit
     pool_role_counts = {"BAT": 0, "WK": 0, "AR": 0, "BOWL": 0}
     total = len(entries)
     remaining = 0
@@ -153,6 +155,7 @@ def get_pool_summary(room: AuctionRoom) -> dict:
         "remaining": remaining,
         "sold": sold,
         "unsold": unsold,
+        "max_total_players": max_total_players,
         "role_counts": pool_role_counts,
     }
 
@@ -329,6 +332,7 @@ def build_room_snapshot(room_code: str, viewer_member_id: str | None = None) -> 
             "status": room.status,
             "starting_purse": float(room.starting_purse),
             "squad_limit": room.squad_limit,
+            "max_total_players": len(teams) * room.squad_limit,
             "base_price": float(BASE_PRICE),
             "bid_increment": float(BID_INCREMENT),
             "timer_duration_ms": TIMER_DURATION_MS,
@@ -351,6 +355,7 @@ def build_room_snapshot(room_code: str, viewer_member_id: str | None = None) -> 
             "remaining": pool_remaining,
             "sold": pool_sold,
             "unsold": pool_unsold,
+            "max_total_players": len(teams) * room.squad_limit,
             "role_counts": pool_role_counts,
         },
         "teams": teams_data,
@@ -365,19 +370,19 @@ def build_room_snapshot(room_code: str, viewer_member_id: str | None = None) -> 
 
 
 def check_auto_finish(room: AuctionRoom) -> bool:
-    """Return True if all teams reached squad limit OR pool has zero players left."""
-    teams = list(room.teams.all())
-    if not teams:
+    """
+    Return True when either:
+      - All active teams reach squad_limit (total_sold >= active_team_count * 15), OR
+      - No unsold players remain in the pool and no player is live on the block.
+    """
+    active_team_count = room.teams.count()
+    if active_team_count == 0:
         return False
-    all_full = True
-    for t in teams:
-        cnt = RoomPlayer.objects.filter(
-            room=room, status=RoomPlayer.STATUS_SOLD, sold_to=t
-        ).count()
-        if cnt < room.squad_limit:
-            all_full = False
-            break
-    if all_full:
+    max_total_players = active_team_count * room.squad_limit
+    total_sold = RoomPlayer.objects.filter(
+        room=room, status=RoomPlayer.STATUS_SOLD
+    ).count()
+    if total_sold >= max_total_players:
         return True
     remaining = RoomPlayer.objects.filter(
         room=room, status=RoomPlayer.STATUS_UNSOLD_POOL

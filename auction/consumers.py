@@ -751,6 +751,16 @@ class AuctionConsumer(AsyncWebsocketConsumer):
             if room.current_player_id:
                 return {"error": "A player is already on the auction block!"}
 
+            active_team_count = room.teams.count()
+            max_total_players = active_team_count * room.squad_limit
+            total_sold = RoomPlayer.objects.filter(
+                room=room, status=RoomPlayer.STATUS_SOLD
+            ).count()
+            if total_sold >= max_total_players:
+                return {
+                    "error": f"All active teams have completed their {room.squad_limit}/{room.squad_limit} squads ({total_sold}/{max_total_players})!"
+                }
+
             member = TeamMember.objects.select_related("team").filter(
                 room=room, member_id=member_id
             ).first()

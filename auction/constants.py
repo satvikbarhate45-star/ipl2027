@@ -6,10 +6,11 @@ from decimal import Decimal
 # Core Auction Rules
 MIN_TEAMS = 2
 MAX_TEAMS = 10
-MIN_POOL_SIZE = 70
-MAX_POOL_SIZE = 100
+MAX_PLAYERS_PER_TEAM = 15
+SQUAD_LIMIT = MAX_PLAYERS_PER_TEAM
+MIN_POOL_SIZE = MIN_TEAMS * MAX_PLAYERS_PER_TEAM  # 30 (minimum for 2 teams x 15)
+MAX_POOL_SIZE = None  # Dynamic: draws from all available players in DB (no hardcoded 100 cap)
 DEFAULT_PURSE = Decimal("120.00")
-SQUAD_LIMIT = 15
 BASE_PRICE = Decimal("1.00")
 BID_INCREMENT = Decimal("0.25")
 TIMER_DURATION_MS = 11000  # 11 seconds

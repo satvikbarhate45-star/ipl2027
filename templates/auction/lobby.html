@@ -107,7 +107,7 @@
     <div class="modal-header">
       <div>
         <h2 id="createModalTitle">Create IPL 2027 Auction</h2>
-        <span class="muted-text" style="font-size:0.78rem;">Configure franchises, starting purse &amp; 70–100 player pool</span>
+        <span class="muted-text" style="font-size:0.78rem;">Configure franchises, starting purse &amp; dynamic player pool (up to {{ player_count }})</span>
       </div>
       <button type="button" class="btn btn-ghost btn-icon" data-close-modal="createModal">✕</button>
     </div>
@@ -115,7 +115,7 @@
     <div class="modal-body">
       <div class="step-tabs">
         <div class="step-pill active" id="createStep1Pill">1. Teams &amp; Purse</div>
-        <div class="step-pill" id="createStep2Pill">2. Player Pool (70–100)</div>
+        <div class="step-pill" id="createStep2Pill">2. Player Pool (Max {{ player_count }})</div>
       </div>
 
       <!-- STEP 1: Teams & Purse -->
@@ -164,13 +164,13 @@
       <div id="createStep2" class="hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <div>
-            <strong style="font-size:0.9rem;">Selected Pool: <span id="selectedPoolCount" class="accent-text tabular">75</span> / 100</strong>
-            <span id="poolValidBadge" class="badge-pill badge-success" style="margin-left:6px;">Valid (70–100)</span>
+            <strong style="font-size:0.9rem;">Selected Pool: <span id="selectedPoolCount" class="accent-text tabular">150</span> / <span id="totalAvailableCount">{{ player_count }}</span></strong>
+            <span id="poolValidBadge" class="badge-pill badge-success" style="margin-left:6px;">Ready</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             <button type="button" class="chip-btn" id="btnTop75">Select Top 75</button>
-            <button type="button" class="chip-btn" id="btnTop85">Select Top 85</button>
-            <button type="button" class="chip-btn" id="btnAll100">Select All 100</button>
+            <button type="button" class="chip-btn" id="btnTop85">Select Top 150</button>
+            <button type="button" class="chip-btn" id="btnAll100">Select All {{ player_count }}</button>
             <button type="button" class="chip-btn" id="btnClearPool">Clear</button>
           </div>
         </div>

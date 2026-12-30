@@ -524,8 +524,9 @@
     const poolChips = document.getElementById("waitingPoolChips");
     if (poolChips) {
       const rc = poolState.role_counts || {};
+      const maxSold = poolState.max_total_players || roomState?.max_total_players || (teamsState.length * (roomState?.squad_limit || 15));
       poolChips.innerHTML = `
-        <span class="badge-pill">Pool: ${poolState.total} Players</span>
+        <span class="badge-pill">Pool: ${poolState.total} Players • Max Sold: ${maxSold} (${teamsState.length}×${roomState?.squad_limit || 15})</span>
         <span class="role-badge role-BAT">BAT ${rc.BAT || 0}</span>
         <span class="role-badge role-WK">WK ${rc.WK || 0}</span>
         <span class="role-badge role-AR">AR ${rc.AR || 0}</span>
@@ -1096,7 +1097,8 @@
 
   function renderRecentSold(items) {
     const box = document.getElementById("recentSoldList");
-    document.getElementById("soldFeedCount").textContent = `${poolState.sold} sold`;
+    const maxSold = poolState.max_total_players || roomState?.max_total_players || (teamsState.length * (roomState?.squad_limit || 15));
+    document.getElementById("soldFeedCount").textContent = `${poolState.sold}/${maxSold} sold`;
     if (!items || !items.length) {
       box.innerHTML = `<div class="muted-text" style="font-size:0.78rem;text-align:center;padding:12px 0;">No players sold yet.</div>`;
       return;

@@ -6,9 +6,12 @@
 
   const franchiseMap = Object.fromEntries(FRANCHISES.map(f => [f.code, f]));
 
+  const MAX_PLAYERS_PER_TEAM = 15;
+  const TOTAL_PLAYERS = PLAYERS.length;
+
   // State
   let selectedTeams = new Set(FRANCHISES.map(f => f.code));
-  let selectedPlayers = new Set(PLAYERS.slice(0, 75).map(p => p.id));
+  let selectedPlayers = new Set(PLAYERS.slice(0, Math.min(TOTAL_PLAYERS, Math.max(75, selectedTeams.size * MAX_PLAYERS_PER_TEAM))).map(p => p.id));
   let poolRoleFilter = "ALL";
   let poolSearch = "";
   let hostMode = "SQUAD";
@@ -203,19 +206,29 @@
     });
   });
 
+  function getRoomMaxSold() {
+    return Math.max(1, selectedTeams.size) * MAX_PLAYERS_PER_TEAM;
+  }
+
+  function getRoomMinPool() {
+    return Math.min(getRoomMaxSold(), 30);
+  }
+
   function updatePoolBadge() {
     const cnt = selectedPlayers.size;
+    const roomMaxSold = getRoomMaxSold();
+    const minReq = getRoomMinPool();
     document.getElementById("selectedPoolCount").textContent = cnt;
     const badge = document.getElementById("poolValidBadge");
-    if (cnt >= 70 && cnt <= 100) {
+    if (cnt >= roomMaxSold && cnt <= TOTAL_PLAYERS) {
       badge.className = "badge-pill badge-success";
-      badge.textContent = "Valid (70–100)";
-    } else if (cnt < 70) {
-      badge.className = "badge-pill badge-danger";
-      badge.textContent = `Need ${70 - cnt} more`;
-    } else {
+      badge.textContent = `Valid • Max Sold: ${roomMaxSold} (${selectedTeams.size}×15)`;
+    } else if (cnt >= minReq && cnt < roomMaxSold) {
       badge.className = "badge-pill badge-warning";
-      badge.textContent = `Max 100 (drop ${cnt - 100})`;
+      badge.textContent = `Low for ${selectedTeams.size}×15 (${roomMaxSold} slots)`;
+    } else {
+      badge.className = "badge-pill badge-danger";
+      badge.textContent = `Need at least ${minReq} players`;
     }
   }
 
@@ -248,10 +261,6 @@
         if (selectedPlayers.has(p.id)) {
           selectedPlayers.delete(p.id);
         } else {
-          if (selectedPlayers.size >= 100) {
-            showToast("Maximum 100 players allowed in pool.", "warn");
-            return;
-          }
           selectedPlayers.add(p.id);
         }
         renderCreatePool();
@@ -276,15 +285,15 @@
     renderCreatePool();
   });
   document.getElementById("btnTop75").addEventListener("click", () => {
-    selectedPlayers = new Set(PLAYERS.slice(0, 75).map(p => p.id));
+    selectedPlayers = new Set(PLAYERS.slice(0, Math.min(TOTAL_PLAYERS, 75)).map(p => p.id));
     renderCreatePool();
   });
   document.getElementById("btnTop85").addEventListener("click", () => {
-    selectedPlayers = new Set(PLAYERS.slice(0, 85).map(p => p.id));
+    selectedPlayers = new Set(PLAYERS.slice(0, Math.min(TOTAL_PLAYERS, 150)).map(p => p.id));
     renderCreatePool();
   });
   document.getElementById("btnAll100").addEventListener("click", () => {
-    selectedPlayers = new Set(PLAYERS.slice(0, 100).map(p => p.id));
+    selectedPlayers = new Set(PLAYERS.map(p => p.id));
     renderCreatePool();
   });
   document.getElementById("btnClearPool").addEventListener("click", () => {
@@ -334,8 +343,9 @@
       document.getElementById("hostNameInput").focus();
       return;
     }
-    if (selectedPlayers.size < 70 || selectedPlayers.size > 100) {
-      err.textContent = `Select between 70 and 100 players (currently ${selectedPlayers.size}).`;
+    const minReq = getRoomMinPool();
+    if (selectedPlayers.size < minReq || selectedPlayers.size > TOTAL_PLAYERS) {
+      err.textContent = `Select between ${minReq} and ${TOTAL_PLAYERS} players (currently ${selectedPlayers.size}).`;
       return;
     }
     const btn = document.getElementById("createSubmitBtn");

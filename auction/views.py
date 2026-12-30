@@ -12,7 +12,7 @@ from .constants import (
     DEFAULT_PURSE,
     FRANCHISES,
     FRANCHISE_MAP,
-    MAX_POOL_SIZE,
+    MAX_PLAYERS_PER_TEAM,
     MAX_TEAMS,
     MIN_POOL_SIZE,
     MIN_TEAMS,
@@ -49,8 +49,9 @@ def lobby_view(request):
             "min_teams": MIN_TEAMS,
             "max_teams": MAX_TEAMS,
             "min_pool": MIN_POOL_SIZE,
-            "max_pool": MAX_POOL_SIZE,
+            "max_pool": len(players),
             "squad_limit": SQUAD_LIMIT,
+            "max_players_per_team": MAX_PLAYERS_PER_TEAM,
             "prefill_room": prefill_room,
             "role_meta": ROLE_META,
         },
@@ -174,18 +175,25 @@ def api_create_room(request):
     except (TypeError, ValueError):
         return JsonResponse({"error": "Invalid player IDs."}, status=400)
 
-    if len(player_ids) < MIN_POOL_SIZE or len(player_ids) > MAX_POOL_SIZE:
+    available_players_count = Player.objects.count()
+    max_total_players = len(unique_codes) * MAX_PLAYERS_PER_TEAM
+    min_required_pool = min(max_total_players, MIN_POOL_SIZE)
+
+    if len(player_ids) < min_required_pool or len(player_ids) > available_players_count:
         return JsonResponse(
             {
-                "error": f"Player pool must have between {MIN_POOL_SIZE} and {MAX_POOL_SIZE} players (selected {len(player_ids)})."
+                "error": (
+                    f"Select between {min_required_pool} and {available_players_count} players "
+                    f"(room capacity for {len(unique_codes)} teams is {max_total_players} sold players; selected {len(player_ids)})."
+                )
             },
             status=400,
         )
 
     valid_players = list(Player.objects.filter(id__in=player_ids))
-    if len(valid_players) < MIN_POOL_SIZE:
+    if len(valid_players) < min_required_pool:
         return JsonResponse(
-            {"error": f"Only {len(valid_players)} valid players matched. Need at least {MIN_POOL_SIZE}."},
+            {"error": f"Only {len(valid_players)} valid players matched. Need at least {min_required_pool}."},
             status=400,
         )
 
