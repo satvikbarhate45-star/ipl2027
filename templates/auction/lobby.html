@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}IPL 2027 Auction Game — Live Multiplayer Draft{% endblock %}
+{% block data_team %}LSG{% endblock %}
+
+{% block content %}
+<!-- Sticky Top Menu Bar -->
+<header class="lobby-nav">
+  <a href="{% url 'auction:lobby' %}" class="brand-mark">
+    <div class="brand-icon">IPL</div>
+    <div>
+      <div class="brand-title">IPL 2027 AUCTION</div>
+      <div class="brand-sub">Live War Room Edition</div>
+    </div>
+  </a>
+  <div class="nav-actions">
+    <button type="button" class="btn btn-primary" id="navCreateBtn">+ CREATE AUCTION</button>
+    <button type="button" class="btn btn-secondary" id="navJoinBtn">→ JOIN AUCTION</button>
+  </div>
+</header>
+
+<main class="lobby-main">
+  <!-- Hero Banner with Dark Cricket Auction Podium -->
+  <section class="hero-banner">
+    <img src="{% static 'images/banners/auction_hero.png' %}" alt="IPL 2027 Auction Stage" class="hero-bg-img">
+    <div class="hero-scrim"></div>
+    <div class="hero-content">
+      <div class="badge-pill badge-team">⚡ REAL-TIME WEBSOCKETS • MULTI-DEVICE</div>
+      <h1 class="hero-title">
+        Build Your Dream <span class="hero-gradient">IPL 2027</span> Squad Live.
+      </h1>
+      <p class="hero-desc">
+        Create a custom auction lobby, invite friends into private franchise War Rooms, bid in real time with an 11-second server-synced timer, and compete for the #1 Squad Rating.
+      </p>
+      <div class="hero-cta-row">
+        <button type="button" class="btn btn-gold btn-lg" id="heroCreateBtn">+ CREATE AUCTION</button>
+        <button type="button" class="btn btn-secondary btn-lg" id="heroJoinBtn">→ JOIN AUCTION</button>
+      </div>
+      <div class="hero-stats">
+        <span class="stat-chip">₹{{ default_purse }} Cr Default Purse</span>
+        <span class="stat-chip">{{ squad_limit }} Players / Team</span>
+        <span class="stat-chip">₹1.00 Cr Base • +₹0.25 Cr Step</span>
+        <span class="stat-chip">11s Timestamp Timer</span>
+        <span class="stat-chip">{{ player_count }} Star Players</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Resume Saved Session Banner (populated by JS if localStorage has an active room) -->
+  <div id="resumeBanner" class="glass-card hidden" style="margin-top:16px;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:var(--team-primary);">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img id="resumeTeamLogo" src="" alt="" style="width:40px;height:40px;">
+      <div>
+        <div style="font-size:0.72rem;color:var(--team-accent);font-weight:800;text-transform:uppercase;">Active Session Found</div>
+        <strong id="resumeText" style="font-family:var(--font-display);font-size:1rem;"></strong>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a id="resumeLink" href="#" class="btn btn-primary btn-sm">Rejoin Room →</a>
+      <button type="button" id="resumeDismissBtn" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- 10 Franchises Interactive Theme Preview Strip -->
+  <div class="section-heading">
+    <span>Choose Your Franchise Theme <span class="muted-text" style="font-weight:500;font-size:0.84rem;">(tap any crest to preview stadium arena)</span></span>
+  </div>
+  <div class="franchise-strip" id="franchiseStrip">
+    {% for f in franchises %}
+      <button type="button" class="franchise-tile" data-preview-team="{{ f.code }}" style="--tile-color: {{ f.primary }};">
+        <img src="{% static f.logo %}" alt="{{ f.name }} crest">
+        <strong>{{ f.code }}</strong>
+        <span>{{ f.city }}</span>
+      </button>
+    {% endfor %}
+  </div>
+
+  <!-- Feature Highlights -->
+  <div class="feature-grid">
+    <div class="glass-card feature-card">
+      <div class="feature-icon">⏱️</div>
+      <h3>Zero-Lag Timestamp Timer</h3>
+      <p>Server pushes `timer_ends_at` (epoch ms + 11000). Every device renders a buttery-smooth countdown with a red pulse in the final 3 seconds.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon">🛡️</div>
+      <h3>Solo or Squad War Rooms</h3>
+      <p>Go Solo or rally friends inside one franchise. Only the Captain bids while Advisors vote BUY / DROP / MAX in private encrypted-by-group chat.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon">🧠</div>
+      <h3>Live Needs Assistant</h3>
+      <p>Smart real-time alerts track missing Wicketkeepers, Bowlers, Batters, and average purse per slot while the auction unfolds.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon">🏆</div>
+      <h3>Scored Leaderboard & Awards</h3>
+      <p>Every squad is graded out of 100 across Balance, Value-for-Money, and Star Power, plus Most Expensive Buy & Best Value Steal awards.</p>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== CREATE AUCTION MODAL ===================== -->
+<div class="modal-backdrop hidden" id="createModal" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <h2 id="createModalTitle">Create IPL 2027 Auction</h2>
+        <span class="muted-text" style="font-size:0.78rem;">Configure franchises, starting purse &amp; 70–100 player pool</span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-modal="createModal">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="step-tabs">
+        <div class="step-pill active" id="createStep1Pill">1. Teams &amp; Purse</div>
+        <div class="step-pill" id="createStep2Pill">2. Player Pool (70–100)</div>
+      </div>
+
+      <!-- STEP 1: Teams & Purse -->
+      <div id="createStep1">
+        <div class="form-grid">
+          <label class="form-label">
+            Enter Your Name *
+            <input type="text" id="hostNameInput" class="input" maxlength="32" required placeholder="e.g. Aniket, Rohit">
+          </label>
+          <label class="form-label">
+            Starting Purse (₹ Cr)
+            <input type="number" id="purseInput" class="input tabular" min="40" max="500" step="5" value="{{ default_purse }}">
+          </label>
+          <label class="form-label">
+            Your Franchise
+            <select id="hostTeamSelect" class="input"></select>
+          </label>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:0.84rem;">Participating Franchises (<span id="selectedTeamsCount">10</span>/10 — min 2)</strong>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="chip-btn" id="selectAllTeamsBtn">All 10</button>
+            <button type="button" class="chip-btn" id="selectTop4TeamsBtn">Top 4</button>
+            <button type="button" class="chip-btn" id="clearTeamsBtn">Clear</button>
+          </div>
+        </div>
+        <div class="team-pick-grid" id="createTeamsGrid"></div>
+
+        <div style="margin-top:14px;">
+          <div class="form-label" style="margin-bottom:6px;">Your Team Control Mode</div>
+          <div class="mode-toggle-grid">
+            <div class="mode-option selected" data-host-mode="SQUAD">
+              <strong>👥 Duo / Squad (War Room)</strong>
+              <span>Friends can join your franchise as Advisors with private chat &amp; voting.</span>
+            </div>
+            <div class="mode-option" data-host-mode="SOLO">
+              <strong>👤 Solo Owner</strong>
+              <span>You control this franchise alone as Captain &amp; sole bidder.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Player Pool -->
+      <div id="createStep2" class="hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:0.9rem;">Selected Pool: <span id="selectedPoolCount" class="accent-text tabular">75</span> / 100</strong>
+            <span id="poolValidBadge" class="badge-pill badge-success" style="margin-left:6px;">Valid (70–100)</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="chip-btn" id="btnTop75">Select Top 75</button>
+            <button type="button" class="chip-btn" id="btnTop85">Select Top 85</button>
+            <button type="button" class="chip-btn" id="btnAll100">Select All 100</button>
+            <button type="button" class="chip-btn" id="btnClearPool">Clear</button>
+          </div>
+        </div>
+
+        <div class="pool-toolbar">
+          <div class="filter-chips" id="poolRoleFilters">
+            <button type="button" class="chip-btn active" data-role="ALL">All</button>
+            <button type="button" class="chip-btn" data-role="BAT">Bat</button>
+            <button type="button" class="chip-btn" data-role="WK">WK</button>
+            <button type="button" class="chip-btn" data-role="AR">AR</button>
+            <button type="button" class="chip-btn" data-role="BOWL">Bowl</button>
+          </div>
+          <input type="text" id="poolSearchInput" class="input" style="max-width:240px;margin-left:auto;" placeholder="Search player or country...">
+        </div>
+
+        <div class="pool-list-grid" id="createPoolGrid"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div id="createErrorBox" style="color:#fca5a5;font-size:0.82rem;font-weight:600;"></div>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button type="button" class="btn btn-secondary hidden" id="createBackBtn">← Back</button>
+        <button type="button" class="btn btn-primary" id="createNextBtn">Next: Select Players →</button>
+        <button type="button" class="btn btn-gold hidden" id="createSubmitBtn">🚀 Launch Auction Room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== JOIN AUCTION MODAL ===================== -->
+<div class="modal-backdrop hidden" id="joinModal" role="dialog" aria-modal="true" aria-labelledby="joinModalTitle">
+  <div class="modal-panel modal-sm">
+    <div class="modal-header">
+      <div>
+        <h2 id="joinModalTitle">Join Auction Room</h2>
+        <span class="muted-text" style="font-size:0.78rem;">Enter room code, pick your franchise &amp; War Room role</span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-modal="joinModal">✕</button>
+    </div>
+
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+      <label class="form-label" style="width:100%;">
+        Enter Your Name *
+        <input type="text" id="joinNameInput" class="input" maxlength="32" required placeholder="e.g. Aniket, Rahul">
+      </label>
+
+      <div style="display:flex;gap:8px;align-items:flex-end;">
+        <label class="form-label" style="flex:1;">
+          Room Code
+          <input type="text" id="joinRoomCodeInput" class="input" placeholder="e.g. IPL-402" maxlength="12" value="{{ prefill_room }}" style="text-transform:uppercase;font-family:var(--font-display);font-weight:800;letter-spacing:0.06em;">
+        </label>
+        <button type="button" class="btn btn-secondary" id="lookupRoomBtn" style="height:42px;">Find Room</button>
+      </div>
+
+      <div id="joinRoomStatus" class="hidden"></div>
+
+      <div id="joinDetailsSection" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <div class="form-label" style="margin-bottom:6px;">Select Franchise</div>
+          <div class="team-pick-grid" id="joinTeamsGrid" style="grid-template-columns:repeat(auto-fill, minmax(130px, 1fr));"></div>
+        </div>
+
+        <div>
+          <div class="form-label" style="margin-bottom:6px;">Join Mode</div>
+          <div class="mode-toggle-grid">
+            <div class="mode-option selected" data-join-mode="SQUAD">
+              <strong>👥 Duo / Squad (War Room)</strong>
+              <span>Team up with friends! Captain bids; Advisors vote &amp; chat privately.</span>
+            </div>
+            <div class="mode-option" data-join-mode="SOLO">
+              <strong>👤 Solo Owner</strong>
+              <span>Claim an unoccupied franchise as the sole owner.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="squadRoleRow">
+          <div class="form-label" style="margin-bottom:6px;">War Room Role</div>
+          <div class="mode-toggle-grid">
+            <div class="mode-option selected" data-join-role="CAPTAIN">
+              <strong>👑 Captain (Main Bidder)</strong>
+              <span>Can click the Bid button &amp; lead the squad.</span>
+            </div>
+            <div class="mode-option" data-join-role="ADVISOR">
+              <strong>🧠 Advisor / Co-Owner</strong>
+              <span>Private chat, live needs hints &amp; BUY/DROP/MAX voting.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div id="joinErrorBox" style="color:#fca5a5;font-size:0.82rem;font-weight:600;"></div>
+      <button type="button" class="btn btn-primary" id="joinSubmitBtn" disabled style="margin-left:auto;">Enter War Room →</button>
+    </div>
+  </div>
+</div>
+
+<script id="franchisesData" type="application/json">{{ franchises_json|safe }}</script>
+<script id="playersData" type="application/json">{{ players_json|safe }}</script>
+<script>
+  window.PREFILL_ROOM = "{{ prefill_room|escapejs }}";
+  window.STATIC_BASE = "{% static '' %}";
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/lobby.js' %}"></script>
+{% endblock %}
+

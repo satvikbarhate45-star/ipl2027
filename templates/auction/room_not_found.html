@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Room Not Found — IPL 2027 Auction{% endblock %}
+{% block content %}
+<div class="center-screen">
+  <div class="glass-card not-found-card">
+    <div class="badge-pill badge-danger">ROOM NOT FOUND</div>
+    <h1 class="display-title">Couldn't find <span class="accent-text">{{ room_code }}</span></h1>
+    <p class="muted-text">Double-check the room code or create a brand-new IPL 2027 Auction lobby in seconds.</p>
+    <div class="btn-row">
+      <a href="{% url 'auction:lobby' %}" class="btn btn-primary btn-lg">← Back to Lobby</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Room {{ room_code }} — IPL 2027 Auction{% endblock %}
+{% block body_class %}room-body{% endblock %}
+
+{% block content %}
+<!-- Compact Sticky Top Bar (Desktop & Mobile) -->
+<header class="room-topbar">
+  <div class="topbar-left">
+    <a href="{% url 'auction:lobby' %}" class="btn btn-ghost btn-icon" title="Back to Lobby">←</a>
+    <button type="button" class="room-code-pill" id="copyRoomCodeBtn" title="Click to copy invite link">
+      <span>{{ room_code }}</span>
+      <span class="hide-xs muted-text" style="font-size:0.7rem;">📋</span>
+    </button>
+    <div class="my-team-chip" id="myTeamChip">
+      <img id="myTeamLogo" src="{% static 'images/logos/lsg.svg' %}" alt="">
+      <strong id="myTeamCode">—</strong>
+      <span class="role-tag" id="myRoleTag">—</span>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm hidden" id="topEditTeamBtn" title="Switch your favorite team before the auction starts">⇄ Edit Team</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="top-stat">
+      <span>Purse</span>
+      <strong id="topPurseVal" class="tabular">₹—</strong>
+    </div>
+    <div class="top-stat">
+      <span>Squad</span>
+      <strong id="topSquadVal" class="tabular">0/15</strong>
+    </div>
+    <div class="top-stat top-stat-desktop">
+      <span>Pool</span>
+      <strong id="topPoolVal" class="tabular">—</strong>
+    </div>
+    <div class="mobile-timer-badge tabular" id="mobileTimerBadge">—</div>
+    <span class="conn-badge reconnecting" id="connBadge">
+      <span class="conn-dot"></span>
+      <span id="connText">Connecting...</span>
+    </span>
+    <button type="button" class="btn btn-ghost btn-icon" id="soundToggleBtn" title="Toggle Sound">🔊</button>
+  </div>
+</header>
+
+<!-- Main 3-Column Desktop Workspace / Mobile Tab Views -->
+<div class="room-workspace">
+  <!-- LEFT COLUMN: Teams & Purse Tracker + Sold Feed -->
+  <aside class="glass-card col-panel" id="colTeams">
+    <div class="panel-header">
+      <h3>Teams &amp; Purse</h3>
+      <span class="badge-pill" id="teamsCountBadge">0 Teams</span>
+    </div>
+    <div class="panel-scroll">
+      <div id="teamsTrackerList"></div>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <strong style="font-family:var(--font-display);font-size:0.84rem;">Recent Sold Feed</strong>
+          <span class="muted-text" style="font-size:0.7rem;" id="soldFeedCount">0 sold</span>
+        </div>
+        <div id="recentSoldList">
+          <div class="muted-text" style="font-size:0.78rem;text-align:center;padding:12px 0;">No players sold yet.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER COLUMN: Live Auction Pod / Waiting Lobby / Final Results -->
+  <main class="glass-card col-panel mobile-active" id="colAuction">
+    <div class="stage-panel" id="stagePanel">
+      <!-- NO SESSION FALLBACK -->
+      <div id="noSessionView" class="nomination-card hidden">
+        <div class="badge-pill badge-warning">JOIN REQUIRED</div>
+        <h2 class="display-title">Join Room {{ room_code }}</h2>
+        <p class="muted-text" style="max-width:380px;">Pick your franchise and role (Solo or War Room) from the lobby to enter this live auction.</p>
+        <a href="{% url 'auction:lobby' %}?room={{ room_code }}" class="btn btn-primary btn-lg">→ Join {{ room_code }}</a>
+      </div>
+
+      <!-- PHASE 1: WAITING LOBBY OVERVIEW -->
+      <section id="waitingView" class="waiting-stage hidden">
+        <div class="waiting-hero">
+          <div style="max-width:440px;">
+            <span class="badge-pill badge-team" style="margin-bottom:8px;">WAITING FOR HOST TO START</span>
+            <h1 class="display-title" style="font-size:1.75rem;">IPL 2027 Auction Lobby</h1>
+            <p class="muted-text" style="margin:6px 0 0;font-size:0.86rem;">
+              Share the room code with friends. Multiple friends can join the same franchise as a War Room squad!
+            </p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:stretch;">
+            <div class="waiting-code-box">
+              <small>Room Code</small>
+              <strong>{{ room_code }}</strong>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyInviteBtn">📋 Copy Invite Link</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div id="waitingPoolChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-secondary" id="lobbyEditTeamBtn">⇄ Edit Team</button>
+            <button type="button" class="btn btn-gold btn-lg hidden" id="startAuctionBtn">🚀 START AUCTION</button>
+            <span class="badge-pill badge-warning hidden" id="waitingHostNote">Waiting for Host to click Start...</span>
+          </div>
+        </div>
+
+        <div class="waiting-teams-grid" id="waitingTeamsGrid"></div>
+      </section>
+
+      <!-- PHASE 2: LIVE AUCTION STAGE -->
+      <section id="liveView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <!-- Nomination Controls Bar -->
+        <div class="stage-controls-bar" id="nominationControlsBar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge-pill badge-team" id="roundBadge">Round #0</span>
+            <span class="muted-text" style="font-size:0.78rem;" id="turnIndicator">Ready to nominate</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" id="openPoolModalBtn">📋 Player Pool</button>
+            <button type="button" class="btn btn-gold btn-sm" id="randomPlayerBtn">🎲 Pick Random</button>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="pauseToggleBtn">⏸ Pause</button>
+            <button type="button" class="btn btn-danger btn-sm hidden" id="endAuctionBtn">End Auction</button>
+          </div>
+        </div>
+
+        <!-- Paused / Break Overlay Banner -->
+        <div id="pausedBanner" class="paused-banner hidden" role="status" aria-live="polite">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="paused-icon">⏸</span>
+            <div>
+              <strong>AUCTION PAUSED (Break)</strong>
+              <span id="pausedSubText">Timer frozen &amp; bidding temporarily paused by Host.</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm hidden" id="bannerResumeBtn">▶ Resume Auction</button>
+        </div>
+
+        <!-- Idle / Pick Next Player Card -->
+        <div id="idleNominationCard" class="nomination-card">
+          <img src="{% static 'images/banners/auction_hero.png' %}" alt="Auction Stage" class="hero-mini">
+          <h2 class="display-title" style="font-size:1.5rem;">Ready for the Next Player</h2>
+          <p class="muted-text" style="max-width:440px;margin:0;font-size:0.88rem;" id="idleHelpText">
+            Open the unsold Player Pool to manually nominate a player or hit <strong>Pick Random</strong>!
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="btn btn-gold btn-lg" id="idleRandomBtn">🎲 PICK RANDOM</button>
+            <button type="button" class="btn btn-secondary btn-lg" id="idleManualBtn">📋 MANUAL PICK</button>
+          </div>
+        </div>
+
+        <!-- Active Player Bidding Pod -->
+        <div id="activePod" class="auction-pod hidden">
+          <!-- Sold / Unsold Animated Stamp Overlay -->
+          <div id="resultStampOverlay" class="result-stamp-overlay hidden">
+            <div id="stampBadge" class="stamp-badge sold">SOLD!</div>
+            <div id="stampSub" class="result-stamp-sub"></div>
+          </div>
+
+          <div class="pod-top-strip">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge-pill badge-success">● LIVE ON BLOCK</span>
+              <span class="badge-pill" id="podPrevTeam">—</span>
+            </div>
+            <div class="timer-ring-wrap tabular" id="timerBadge">
+              <span>⏱</span>
+              <span id="timerValue">11.0s</span>
+            </div>
+          </div>
+
+          <div class="timer-track">
+            <div class="timer-fill" id="timerFill"></div>
+          </div>
+
+          <div class="pod-main">
+            <div class="player-portrait-wrap">
+              <img id="podPlayerImg" src="{% static 'images/avatars/bat.svg' %}" alt="">
+              <span class="portrait-rating" id="podPlayerRating">★90</span>
+            </div>
+            <div class="player-meta">
+              <div class="player-chips">
+                <span class="role-badge role-BAT" id="podRoleBadge">BAT</span>
+                <span class="badge-pill" id="podCountryBadge">India</span>
+                <span class="badge-pill" id="podBaseBadge">Base ₹1.00 Cr</span>
+              </div>
+              <h2 id="podPlayerName">Player Name</h2>
+              <div class="player-stats-line" id="podStatsLine">—</div>
+              <div class="skill-bars">
+                <div class="skill-bar">
+                  <label><span>BATTING</span><span id="podBatVal">0</span></label>
+                  <div class="skill-track"><div class="skill-fill-bat" id="podBatBar" style="width:0%"></div></div>
+                </div>
+                <div class="skill-bar">
+                  <label><span>BOWLING</span><span id="podBowlVal">0</span></label>
+                  <div class="skill-track"><div class="skill-fill-bowl" id="podBowlBar" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bid-spotlight">
+            <div class="bid-amount-box">
+              <small id="bidLabel">BASE PRICE</small>
+              <strong id="bidAmountVal" class="tabular">₹1.00 Cr</strong>
+            </div>
+            <div class="bid-leader-badge" id="bidLeaderBadge">
+              <img id="bidLeaderLogo" src="" alt="" class="hidden">
+              <div>
+                <div style="font-size:0.65rem;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Highest Bidder</div>
+                <strong id="bidLeaderText" style="font-family:var(--font-display);font-size:1rem;">No bids yet</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop Primary Bid Button -->
+          <div class="bid-action-row desktop-bid-action">
+            <button type="button" class="btn btn-primary btn-bid-main" id="desktopBidBtn" disabled>
+              BID +₹0.25 Cr
+            </button>
+            <div class="bid-helper-text" id="bidHelperText">Connecting to auction room...</div>
+          </div>
+
+          <div class="recent-bids-ticker" id="recentBidsTicker"></div>
+        </div>
+      </section>
+
+      <!-- PHASE 3: FINAL RESULTS & LEADERBOARD -->
+      <section id="resultsView" class="results-view hidden">
+        <div class="champion-banner">
+          <img src="{% static 'images/banners/winner_trophy.png' %}" alt="Champion Trophy" class="champion-banner-bg">
+          <div class="champion-scrim"></div>
+          <div class="champion-content">
+            <img id="champLogo" src="" alt="" class="champion-logo">
+            <div>
+              <div class="badge-pill badge-warning" style="margin-bottom:6px;">🏆 #1 BEST TEAM</div>
+              <h1 class="display-title" style="font-size:clamp(1.6rem,3.5vw,2.5rem);" id="champName">—</h1>
+              <p class="muted-text" style="margin:4px 0 0;font-size:0.88rem;" id="champMeta">—</p>
+            </div>
+            <div class="champion-score-badge">
+              <strong id="champScore" class="tabular">0</strong>
+              <span>/ 100 Rating</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="awards-grid" id="awardsGrid"></div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0;font-family:var(--font-display);">Final Franchise Leaderboard</h3>
+            <a href="{% url 'auction:lobby' %}" class="btn btn-secondary btn-sm">Start New Auction →</a>
+          </div>
+          <div id="leaderboardList"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- RIGHT COLUMN: Dual WhatsApp-Style Chat & Private War Room -->
+  <aside class="glass-card col-panel" id="colChat">
+    <div class="chat-tabs">
+      <button type="button" class="chat-tab-btn active" data-chat-tab="TEAM" id="tabWarRoom">
+        <span>🛡️ War Room</span>
+        <span class="unread-dot hidden" id="unreadTeamDot"></span>
+      </button>
+      <button type="button" class="chat-tab-btn" data-chat-tab="GLOBAL" id="tabGlobalChat">
+        <span>🌐 Global</span>
+        <span class="unread-dot hidden" id="unreadGlobalDot"></span>
+      </button>
+    </div>
+
+    <!-- Private Team War Room Tools (Hidden on Global tab) -->
+    <div class="warroom-tools" id="warRoomTools">
+      <!-- Teammates & Captain Handoff -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Squad Room</span>
+        <div class="warroom-members" id="warRoomMembers"></div>
+      </div>
+
+      <!-- Quick-Tap Vote Pills for Active Player -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+          <span style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Live Vote</span>
+          <span style="font-size:0.68rem;color:#fde68a;font-weight:700;" id="voteMaxAvgText"></span>
+        </div>
+        <div class="vote-pills-row">
+          <button type="button" class="vote-pill buy" data-vote="BUY">👍 BUY <span id="voteBuyCnt">0</span></button>
+          <button type="button" class="vote-pill drop" data-vote="DROP">✋ DROP <span id="voteDropCnt">0</span></button>
+          <button type="button" class="vote-pill max" id="toggleMaxVoteBtn">💰 MAX <span id="voteMaxCnt">0</span></button>
+        </div>
+        <div id="voteVotersList" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"></div>
+        <div class="vote-max-row hidden" id="voteMaxRow" style="margin-top:6px;">
+          <input type="number" step="0.25" min="1" max="200" id="voteMaxInput" class="input tabular" placeholder="Max ₹ Cr (e.g. 12.50)">
+          <button type="button" class="btn btn-gold btn-sm" id="submitMaxVoteBtn">Set</button>
+        </div>
+      </div>
+
+      <!-- Live "Suggest Needs" Assistant -->
+      <div class="needs-box" id="needsBox"></div>
+    </div>
+
+    <!-- Message Feed -->
+    <div class="chat-messages" id="teamMessagesList"></div>
+    <div class="chat-messages hidden" id="globalMessagesList"></div>
+
+    <!-- Input Bar -->
+    <form class="chat-input-bar" id="chatForm">
+      <input type="text" id="chatInput" class="input" maxlength="400" placeholder="Private message to your team..." autocomplete="off">
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </aside>
+</div>
+
+<!-- Mobile Fixed Thumb-Friendly Bid Button -->
+<div class="mobile-bid-dock hidden" id="mobileBidDock">
+  <button type="button" class="btn btn-primary btn-bid-main" id="mobileBidBtn" disabled>
+    BID +₹0.25 Cr
+  </button>
+</div>
+
+<!-- Mobile 3-Tab Bottom Navigation Bar -->
+<nav class="mobile-bottom-tabs" id="mobileBottomTabs">
+  <button type="button" class="mob-tab active" data-mob-tab="colAuction">
+    <span class="tab-ico">🔨</span>
+    <span>Auction</span>
+  </button>
+  <button type="button" class="mob-tab" data-mob-tab="colTeams">
+    <span class="tab-ico">📊</span>
+    <span>Teams</span>
+  </button>
+  <button type="button" class="mob-tab" data-mob-tab="colChat">
+    <span class="tab-ico">💬</span>
+    <span>Chat</span>
+    <span class="unread-dot hidden" id="mobChatUnreadDot"></span>
+  </button>
+</nav>
+
+<!-- ===================== EDIT / SWITCH TEAM MODAL ===================== -->
+<div class="modal-backdrop hidden" id="switchTeamModal" role="dialog" aria-modal="true" aria-labelledby="switchTeamTitle">
+  <div class="modal-panel modal-sm">
+    <div class="modal-header">
+      <div>
+        <h2 id="switchTeamTitle">Switch Favorite Team</h2>
+        <span class="muted-text" style="font-size:0.78rem;">Pick any franchise — occupied teams welcome you as a Co-Owner (War Room)</span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-switch="1">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="team-pick-grid" id="switchTeamsGrid" style="grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="muted-text" style="font-size:0.76rem;">Updates live across all devices without leaving the room.</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-close-switch="1">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MANUAL PLAYER POOL MODAL ===================== -->
+<div class="modal-backdrop hidden" id="poolModal" role="dialog" aria-modal="true">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <h2>Select Player to Nominate</h2>
+        <span class="muted-text" style="font-size:0.78rem;">Filter remaining unsold players and send directly to the block</span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-pool="1">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pool-toolbar">
+        <div class="filter-chips" id="nomRoleFilters">
+          <button type="button" class="chip-btn active" data-nom-role="ALL">All</button>
+          <button type="button" class="chip-btn" data-nom-role="BAT">Bat</button>
+          <button type="button" class="chip-btn" data-nom-role="WK">WK</button>
+          <button type="button" class="chip-btn" data-nom-role="AR">AR</button>
+          <button type="button" class="chip-btn" data-nom-role="BOWL">Bowl</button>
+        </div>
+        <input type="text" id="nomSearchInput" class="input" style="max-width:240px;margin-left:auto;" placeholder="Search name or country...">
+      </div>
+      <div class="pool-list-grid" id="nomPoolGrid" style="max-height:420px;"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="muted-text" style="font-size:0.78rem;" id="nomPoolCountText">Loading pool...</span>
+      <button type="button" class="btn btn-gold btn-sm" id="modalRandomPickBtn">🎲 Pick Random Instead</button>
+    </div>
+  </div>
+</div>
+
+<script id="roomFranchisesData" type="application/json">{{ franchises_json|safe }}</script>
+<script id="roomRoleMetaData" type="application/json">{{ role_meta_json|safe }}</script>
+<script>
+  window.ROOM_CODE = "{{ room_code|escapejs }}";
+  window.STATIC_BASE = "{% static '' %}";
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/auction.js' %}"></script>
+{% endblock %}
+

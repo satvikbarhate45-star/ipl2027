@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: ipl-2027-auction
+    runtime: python
+    plan: free
+    buildCommand: "chmod +x build.sh && ./build.sh"
+    startCommand: "daphne -b 0.0.0.0 -p $PORT ipl_auction.asgi:application"
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: DATABASE_URL
+        sync: false
